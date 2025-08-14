@@ -1,0 +1,9 @@
+version: "3.8"
+
+services:
+  catering-form:
+    build: .
+    container_name: catering-form
+    ports:
+      - "8080:80"
+    restart: unless-stopped

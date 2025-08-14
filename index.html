@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pemesanan Catering Makan Siang Umar</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f8f8f8;
+        padding: 15px;
+        margin: 0;
+    }
+    .container {
+        max-width: 500px;
+        margin: auto;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.1);
+    }
+    h2 {
+        text-align: center;
+        color: #333;
+        font-size: 1.4em;
+        margin-bottom: 15px;
+    }
+    label {
+        display: block;
+        margin-top: 12px;
+        font-weight: bold;
+        font-size: 0.95em;
+    }
+    input, select {
+        width: 100%;
+        padding: 10px;
+        margin-top: 6px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        font-size: 1em;
+        box-sizing: border-box;
+    }
+    .order-date {
+        display: none;
+    }
+    button {
+        background-color: #28a745;
+        color: white;
+        padding: 12px;
+        margin-top: 18px;
+        border: none;
+        border-radius: 8px;
+        width: 100%;
+        font-size: 1.1em;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #218838;
+    }
+    @media (max-width: 480px) {
+        .container {
+            padding: 15px;
+        }
+        h2 {
+            font-size: 1.2em;
+        }
+        input, select, button {
+            font-size: 1em;
+            padding: 10px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Pemesanan Catering<br>Makan Siang Umar</h2>
+    <form id="orderForm">
+        <label>No HP</label>
+        <input type="tel" id="noHp" placeholder="0812xxxx" required>
+
+        <label>Nama Pemesan</label>
+        <input type="text" id="namaPemesan" required>
+
+        <label>Nama Anak</label>
+        <input type="text" id="namaAnak" required>
+
+        <label>Sekolah</label>
+        <input type="text" id="sekolah" required>
+
+        <label>Kelas</label>
+        <input type="text" id="kelas" required>
+
+        <label>Order Range</label>
+        <select id="orderType" required>
+            <option value="">-- Pilih --</option>
+            <option value="harian">Harian</option>
+            <option value="mingguan">Mingguan</option>
+        </select>
+
+        <div id="harianInput" class="order-date">
+            <label>Tanggal Pesanan</label>
+            <input type="date" id="tanggalHarian">
+        </div>
+
+        <div id="mingguanInput" class="order-date">
+            <label>Pilih Tanggal Minggu</label>
+            <input type="date" id="tanggalMinggu">
+
+            <label>Tanggal Awal (Senin)</label>
+            <input type="date" id="tanggalAwal" readonly>
+
+            <label>Tanggal Akhir (Kamis)</label>
+            <input type="date" id="tanggalAkhir" readonly>
+        </div>
+
+        <button type="submit">Kirim Pesanan</button>
+    </form>
+</div>
+
+<script>
+    const orderTypeSelect = document.getElementById("orderType");
+    const harianInput = document.getElementById("harianInput");
+    const mingguanInput = document.getElementById("mingguanInput");
+    const tanggalMinggu = document.getElementById("tanggalMinggu");
+    const tanggalAwal = document.getElementById("tanggalAwal");
+    const tanggalAkhir = document.getElementById("tanggalAkhir");
+
+    orderTypeSelect.addEventListener("change", () => {
+        harianInput.style.display = "none";
+        mingguanInput.style.display = "none";
+
+        if (orderTypeSelect.value === "harian") {
+            harianInput.style.display = "block";
+        } else if (orderTypeSelect.value === "mingguan") {
+            mingguanInput.style.display = "block";
+        }
+    });
+
+    tanggalMinggu.addEventListener("change", () => {
+        const selectedDate = new Date(tanggalMinggu.value);
+        if (!isNaN(selectedDate)) {
+            const day = selectedDate.getDay();
+            const mondayOffset = day === 0 ? -6 : 1 - day;
+            const monday = new Date(selectedDate);
+            monday.setDate(selectedDate.getDate() + mondayOffset);
+            const thursday = new Date(monday);
+            thursday.setDate(monday.getDate() + 3);
+            const formatDate = (date) => {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            };
+            tanggalAwal.value = formatDate(monday);
+            tanggalAkhir.value = formatDate(thursday);
+        }
+    });
+
+    document.getElementById("orderForm").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const data = {
+            no_hp: document.getElementById("noHp").value.trim(),
+            nama_pemesan: document.getElementById("namaPemesan").value.trim(),
+            nama_anak: document.getElementById("namaAnak").value.trim(),
+            sekolah: document.getElementById("sekolah").value.trim(),
+            kelas: document.getElementById("kelas").value.trim(),
+            order_type: orderTypeSelect.value,
+            tanggal: orderTypeSelect.value === "harian" 
+                ? document.getElementById("tanggalHarian").value 
+                : {
+                    tanggal_awal: tanggalAwal.value,
+                    tanggal_akhir: tanggalAkhir.value
+                }
+        };
+
+        try {
+            const res = await fetch("https://n8n-docker.brianramdhani.my.id/webhook-test/makansianguma-order", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                alert("✅ Pesanan berhasil dikirim!");
+                document.getElementById("orderForm").reset();
+                harianInput.style.display = "none";
+                mingguanInput.style.display = "none";
+            } else {
+                alert("❌ Gagal mengirim pesanan!");
+            }
+        } catch (err) {
+            alert("⚠️ Terjadi kesalahan: " + err.message);
+        }
+    });
+</script>
+
+</body>
+</html>
